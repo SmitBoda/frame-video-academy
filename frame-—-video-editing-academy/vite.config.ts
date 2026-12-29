@@ -1,76 +1,59 @@
 
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
-import fs from 'fs';
-import path from 'path';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 
-export default defineConfig(() => {
-  return {
-    // GitHub Pages repository deployment path
-    base: '/frame-video-academy/',
+const projectDir = path.dirname(fileURLToPath(import.meta.url));
 
-    plugins: [
-      react(),
-      tailwindcss(),
+export default defineConfig({
+  base: '/frame-video-academy/',
 
-      // Copy unbundled source assets into dist
-      {
-        name: 'copy-unbundled-src-assets',
-        apply: 'build',
+  plugins: [
+    react(),
+    tailwindcss(),
 
-        closeBundle(error?: Error): void {
-          if (error) {
-            return;
-          }
+    {
+      name: 'copy-unbundled-src-assets',
+      apply: 'build',
 
-          const distDir = path.resolve(__dirname, 'dist');
-          const srcAssets = path.resolve(__dirname, 'src/assets');
-          const distAssets = path.resolve(
-            distDir,
-            'src/assets'
-          );
+      closeBundle(error?: Error): void {
+        if (error) return;
 
-          if (
-            fs.existsSync(distDir) &&
-            fs.existsSync(srcAssets)
-          ) {
-            fs.cpSync(srcAssets, distAssets, {
-              recursive: true,
-              force: true,
-            });
-          }
-        },
-      },
-    ],
+        const distDir = path.resolve(projectDir, 'dist');
+        const srcAssets = path.resolve(projectDir, 'src/assets');
+        const distAssets = path.resolve(distDir, 'src/assets');
 
-    // Pre-bundle React dependencies
-    optimizeDeps: {
-      include: [
-        'react',
-        'react-dom',
-        'react-dom/client',
-        'lucide-react',
-      ],
-    },
+        if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
+          fs.cpSync(srcAssets, distAssets, {
+            recursive: true,
+            force: true
+          });
+        }
+      }
+    }
+  ],
 
-    resolve: {
-      dedupe: ['react', 'react-dom'],
+  optimizeDeps: {
+    include: [
+      'react',
+      'react-dom',
+      'react-dom/client',
+      'lucide-react'
+    ]
+  },
 
-      alias: {
-        '@': path.resolve(__dirname, '.'),
-      },
-    },
+  resolve: {
+    dedupe: ['react', 'react-dom'],
+    alias: {
+      '@': projectDir
+    }
+  },
 
-    server: {
-      // Preserve AI Studio HMR behaviour
-      hmr: process.env.DISABLE_HMR !== 'true',
-
-      // Disable file watching when requested
-      watch:
-        process.env.DISABLE_HMR === 'true'
-          ? null
-          : {},
-    },
-  };
+  server: {
+    hmr: process.env.DISABLE_HMR !== 'true',
+    watch: process.env.DISABLE_HMR === 'true' ? null : {}
+  }
 });
